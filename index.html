@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Offroad Adventure</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #fff; }
+  #scene { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* ---------- HUD ---------- */
+  .hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+  #topbar { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .panel { background: rgba(0,0,0,.45); backdrop-filter: blur(8px); border-radius: 14px; padding: 8px 14px; }
+  #speed { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  #speed small { font-size: 13px; font-weight: 600; opacity: .7; }
+  #vehicle-name { font-size: 12px; font-weight: 700; opacity: .85; margin-top: 2px; }
+  #points { font-size: 14px; font-weight: 700; color: #ffd75e; text-align: right; }
+  #world-name { font-size: 11px; opacity: .7; text-align: right; }
+  #minimap { width: 118px; height: 118px; border-radius: 12px; background: rgba(0,0,0,.45);
+    margin-top: 6px; margin-left: auto; display: block; }
+
+  /* Mission */
+  #mission-box { position: absolute; top: 76px; left: 12px; max-width: 240px; display: none; }
+  #mission-box .panel { border-left: 4px solid #35c8ff; }
+  #mission-title { font-size: 13px; font-weight: 800; }
+  #mission-desc { font-size: 12px; opacity: .85; margin-top: 2px; }
+  #mission-timer { font-size: 18px; font-weight: 800; color: #35c8ff; font-variant-numeric: tabular-nums; }
+  #mission-timer.warn { color: #ff5b5b; }
+
+  /* Toast */
+  #toast { position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,.65); backdrop-filter: blur(8px); border-radius: 16px;
+    padding: 12px 22px; font-size: 17px; font-weight: 800; opacity: 0; transition: opacity .3s;
+    text-align: center; max-width: 85vw; }
+  #toast.show { opacity: 1; }
+  #toast .sub { display: block; font-size: 13px; font-weight: 600; color: #ffd75e; margin-top: 3px; }
+
+  /* Buttons top right */
+  #topbtns { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+  .iconbtn { width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(0,0,0,.45);
+    backdrop-filter: blur(8px); color: #fff; font-size: 19px; cursor: pointer; }
+  .iconbtn:active { background: rgba(255,255,255,.25); }
+
+  /* Mission launcher */
+  #mission-menu { position: absolute; bottom: 150px; left: 12px; display: none; flex-direction: column; gap: 8px; pointer-events: auto; }
+  #mission-menu button { padding: 12px 18px; border: none; border-radius: 14px; background: rgba(0,0,0,.6);
+    backdrop-filter: blur(8px); color: #fff; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
+  #mission-menu button small { display: block; font-weight: 500; opacity: .7; font-size: 11px; }
+  #mission-menu button:active { background: #35c8ff; color: #000; }
+
+  /* ---------- Touch controls ---------- */
+  #touch { position: absolute; inset: 0; display: none; }
+  .tbtn { position: absolute; width: 76px; height: 76px; border-radius: 50%;
+    background: rgba(255,255,255,.14); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; pointer-events: auto; border: 2px solid rgba(255,255,255,.25); }
+  .tbtn:active { background: rgba(255,255,255,.35); }
+  #t-left  { left: 18px;  bottom: 34px; }
+  #t-right { left: 110px; bottom: 34px; }
+  #t-gas   { right: 18px;  bottom: 34px; }
+  #t-brake { right: 110px; bottom: 34px; }
+
+  /* ---------- Overlays ---------- */
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; background: rgba(6,10,18,.82); backdrop-filter: blur(10px); z-index: 20; padding: 20px; }
+  .overlay h1 { font-size: clamp(30px, 7vw, 52px); font-weight: 900; letter-spacing: -1px; }
+  .overlay h1 .hl { color: #ffb02e; }
+  .overlay p.sub { opacity: .75; font-size: 14px; margin-top: -8px; }
+  .overlay .col { display: flex; flex-direction: column; gap: 10px; width: min(320px, 88vw); }
+  .bigbtn { padding: 15px 20px; border: none; border-radius: 16px; font-size: 17px; font-weight: 800;
+    cursor: pointer; color: #fff; background: rgba(255,255,255,.12); }
+  .bigbtn:active { transform: scale(.97); }
+  .bigbtn.primary { background: linear-gradient(135deg, #ff9a2e, #ff5e3a); }
+  .bigbtn.cyan { background: linear-gradient(135deg, #2ec9ff, #2e7bff); }
+  .bigbtn.green { background: linear-gradient(135deg, #4cd964, #2ea44f); }
+  .bigbtn small { display: block; font-weight: 500; font-size: 12px; opacity: .85; }
+  .hidden { display: none !important; }
+  #help { font-size: 12px; opacity: .65; text-align: center; line-height: 1.7; max-width: 420px; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none">
+  <div id="topbar">
+    <div>
+      <div class="panel">
+        <div id="speed">0 <small>km/h</small></div>
+        <div id="vehicle-name">🏖️ Strandbuggy</div>
+      </div>
+      <div id="mission-box">
+        <div class="panel">
+          <div id="mission-title"></div>
+          <div id="mission-desc"></div>
+          <div id="mission-timer"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel" style="display:inline-block">
+        <div id="points">⭐ 0</div>
+        <div id="world-name"></div>
+      </div>
+      <canvas id="minimap" width="236" height="236"></canvas>
+    </div>
+  </div>
+  <div id="topbtns">
+    <button class="iconbtn" id="btn-missions" title="Missionen">🎯</button>
+    <button class="iconbtn" id="btn-vehicle" title="Fahrzeug wechseln">🔄</button>
+    <button class="iconbtn" id="btn-reset" title="Zurück zum Start">📍</button>
+    <button class="iconbtn" id="btn-pause" title="Pause">⏸</button>
+  </div>
+  <div id="mission-menu"></div>
+  <div id="toast"></div>
+  <div id="touch">
+    <div class="tbtn" id="t-left">◀</div>
+    <div class="tbtn" id="t-right">▶</div>
+    <div class="tbtn" id="t-gas">▲</div>
+    <div class="tbtn" id="t-brake">▼</div>
+  </div>
+</div>
+
+<!-- Startmenü -->
+<div class="overlay" id="menu">
+  <h1>🚙 Offroad <span class="hl">Adventure</span></h1>
+  <p class="sub">Strandbuggy &amp; Motorrad — Wüste, Wald &amp; Open World</p>
+  <div class="col">
+    <button class="bigbtn primary" data-world="desert">🏜️ Wüste <small>Dünen, Kakteen, Felsen</small></button>
+    <button class="bigbtn green" data-world="forest">🌲 Wald <small>Bäume, enge Hügel, Matsch</small></button>
+    <button class="bigbtn cyan" data-world="open">🌍 Open World <small>Wiesen, See, alles gemischt</small></button>
+  </div>
+  <p id="help">💻 Tastatur: WASD / Pfeiltasten fahren · Leertaste Handbremse · V Fahrzeug wechseln · R zurück zum Start · P Pause<br>📱 Handy: Touch-Buttons unten</p>
+</div>
+
+<!-- Pause -->
+<div class="overlay hidden" id="pause">
+  <h1>⏸ Pause</h1>
+  <div class="col">
+    <button class="bigbtn primary" id="p-resume">▶ Weiterfahren</button>
+    <button class="bigbtn" id="p-sound">🔊 Sound: an</button>
+    <button class="bigbtn" id="p-menu">🌍 Welt wechseln / Hauptmenü</button>
+  </div>
+</div>
+
+<script src="audio.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
