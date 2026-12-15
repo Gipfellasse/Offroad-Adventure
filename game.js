@@ -349,7 +349,8 @@ function updatePhysics(dt) {
 
   const drift = input.hand && Math.abs(speed) > 8 ? 1.45 : 1;
   const dir = speed < 0 ? -1 : 1;
-  heading += steer * Math.min(Math.abs(speed), 16) / 16 * V.turn * drift * dt * dir;
+  // Negatives Vorzeichen: Bildschirm-rechts = -x (Kamera schaut entlang +forward)
+  heading -= steer * Math.min(Math.abs(speed), 16) / 16 * V.turn * drift * dt * dir;
 
   let nx = px + Math.sin(heading) * speed * dt;
   let nz = pz + Math.cos(heading) * speed * dt;
@@ -416,10 +417,10 @@ function updatePhysics(dt) {
     const tw = V.wheelie && input.gas && speed > 1 && speed < 16 ? 0.5 : 0;
     wheelie += (tw - wheelie) * Math.min(dt * 3, 1);
     g.rotation.x = -pitch - wheelie;
-    g.rotation.z = roll + (veh.bike ? -steer * 0.35 * Math.min(1, speed / 14) : 0);
+    g.rotation.z = roll + (veh.bike ? steer * 0.35 * Math.min(1, speed / 14) : 0);
   }
   for (const w of veh.spin) w.node.rotation.x += speed * dt / w.r;
-  for (const w of veh.steerWheels) w.rotation.y = steer * 0.45;
+  for (const w of veh.steerWheels) w.rotation.y = -steer * 0.45;
 
   // Kamera
   const fx = Math.sin(heading), fz = Math.cos(heading);
@@ -621,14 +622,14 @@ function drawMinimap() {
     ctx.fillStyle = m.userData.kind === 'star' ? '#ffd75e' : '#35c8ff';
     ctx.beginPath(); ctx.arc(mx, my, 4, 0, 7); ctx.fill();
   }
-  // Spieler (Dreieck in Fahrtrichtung)
+  // Spieler (Dreieck in Fahrtrichtung; Karte: +z zeigt nach unten)
   const [pxm, pym] = toMap(px, pz);
   ctx.save();
   ctx.translate(pxm, pym);
-  ctx.rotate(heading);
+  ctx.rotate(-heading);
   ctx.fillStyle = '#fff';
   ctx.beginPath();
-  ctx.moveTo(0, -7); ctx.lineTo(5, 6); ctx.lineTo(-5, 6); ctx.closePath();
+  ctx.moveTo(0, 7); ctx.lineTo(5, -6); ctx.lineTo(-5, -6); ctx.closePath();
   ctx.fill();
   ctx.restore();
 }
