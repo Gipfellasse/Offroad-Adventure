@@ -655,6 +655,7 @@ function bindInput() {
   addEventListener('keydown', e => {
     if (map[e.code]) { input[map[e.code]] = true; e.preventDefault(); }
     if (e.code === 'KeyV' && mode === 'play') switchVehicle(curVehicle === 'buggy' ? 'bike' : 'buggy');
+    if (e.code === 'KeyF') toggleFullscreen();
     if (e.code === 'KeyR' && mode === 'play') resetCar();
     if (e.code === 'KeyP' && mode === 'play') togglePause();
     if (e.code === 'KeyM' && mode === 'play') toggleMissionMenu();
@@ -709,10 +710,28 @@ function toggleMissionMenu() {
   m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
 }
 
+function toggleFullscreen() {
+  const el = document.documentElement;
+  const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!isFs) {
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else {
+      // iOS-Safari (iPhone) unterstützt kein Vollbild-API
+      toast('📱 Vollbild geht so:', 'Teilen-Menü öffnen → „Zum Home-Bildschirm“');
+      return;
+    }
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+}
+
 function bindButtons() {
   document.querySelectorAll('#menu [data-world]').forEach(b =>
     b.addEventListener('click', () => startGame(b.dataset.world)));
   $('btn-pause').addEventListener('click', togglePause);
+  $('btn-full').addEventListener('click', toggleFullscreen);
   $('btn-missions').addEventListener('click', toggleMissionMenu);
   $('btn-vehicle').addEventListener('click', () => switchVehicle(curVehicle === 'buggy' ? 'bike' : 'buggy'));
   $('btn-reset').addEventListener('click', resetCar);
