@@ -3,13 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Offroad">
+<meta name="theme-color" content="#121c3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>Offroad Adventure</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #000;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #fff; }
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #fff;
+    overscroll-behavior: none; touch-action: none; position: fixed; inset: 0; }
   #scene { position: fixed; inset: 0; }
   canvas { display: block; }
+  button, .tbtn, .bigbtn, .iconbtn { touch-action: manipulation; }
 
   /* ---------- HUD ---------- */
   .hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
@@ -63,6 +73,24 @@
   #t-right { left: 110px; bottom: 34px; }
   #t-gas   { right: 18px;  bottom: 34px; }
   #t-brake { right: 110px; bottom: 34px; }
+
+  /* ---------- iPad & große Displays ---------- */
+  @media (min-width: 768px) {
+    .tbtn { width: 100px; height: 100px; font-size: 38px; border-width: 3px; }
+    #t-left  { left: 34px;  bottom: 48px; }
+    #t-right { left: 156px; bottom: 48px; }
+    #t-gas   { right: 34px;  bottom: 48px; }
+    #t-brake { right: 156px; bottom: 48px; }
+    #minimap { width: 160px; height: 160px; }
+    #speed { font-size: 38px; }
+    .iconbtn { width: 54px; height: 54px; font-size: 24px; }
+    #topbtns { gap: 12px; top: 16px; }
+    #topbar { top: 16px; left: 20px; right: 20px; }
+  }
+  /* iPad quer: Gas/Bremse etwas höher, damit die Daumen bequem bleiben */
+  @media (min-width: 768px) and (orientation: landscape) {
+    #t-gas, #t-brake { bottom: 56px; }
+  }
 
   /* ---------- Overlays ---------- */
   .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
